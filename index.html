@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teddy Day – Dimple ❤️</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Quicksand:wght@500;700&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Quicksand',sans-serif;
+  min-height:100vh;
+  background:linear-gradient(135deg,#fdfcfb,#e2d1c3);
+  display:flex;align-items:center;justify-content:center;
+  color:#5d4037;
+}
+.page{display:none;flex-direction:column;align-items:center;text-align:center}
+.page.active{display:flex}
+
+h1{font-family:'Poppins',sans-serif;color:#8d6e63;margin-bottom:10px}
+p{margin:6px 0}
+
+button{
+  padding:12px 28px;border:none;border-radius:40px;
+  background:#8d6e63;color:#fff;font-weight:700;cursor:pointer;margin-top:20px
+}
+button:hover{background:#795548}
+
+input{
+  padding:12px;border-radius:12px;border:1px solid #ccc;text-align:center;margin-top:15px
+}
+.hidden{display:none}
+
+/* ---------- TEDDY BOX ---------- */
+.box{
+  width:180px;height:180px;background:#c49a6c;border-radius:20px;
+  position:relative;cursor:pointer;margin-top:30px
+}
+.lid{
+  width:100%;height:45px;background:#a9825a;position:absolute;top:-45px;
+  border-radius:20px 20px 0 0;transition:.8s
+}
+.box.open .lid{transform:rotate(-120deg)}
+.teddy{
+  font-size:80px;position:absolute;top:50px;left:50%;
+  transform:translateX(-50%);opacity:0;transition:.8s
+}
+.box.open .teddy{opacity:1;top:-70px}
+
+/* ---------- GAME (UNCHANGED LOOK) ---------- */
+.status-container{display:flex;gap:20px;margin-bottom:20px}
+.card{
+  background:#fff;padding:10px 20px;border-radius:15px;
+  box-shadow:0 4px 15px rgba(0,0,0,.05);font-weight:600
+}
+#message{color:#d81b60;font-weight:700;margin-bottom:20px;min-height:24px}
+.board{
+  display:grid;grid-template-columns:repeat(3,90px);gap:12px;
+  padding:15px;background:#efebe9;border-radius:20px;border:5px solid #d7ccc8
+}
+.cell{
+  width:90px;height:90px;background:#fff;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:40px;cursor:pointer
+}
+.cell.taken{cursor:not-allowed}
+.controls{margin-top:25px}
+.series-buttons{margin-top:25px;display:flex;gap:15px}
+
+/* ---------- MUSIC + RECORD ---------- */
+.player{
+  width:300px;background:#fff;padding:18px;border-radius:20px;
+  box-shadow:0 10px 25px rgba(0,0,0,.1)
+}
+input[type=range]{width:100%}
+.rec{
+  width:70px;height:70px;border-radius:50%;background:#d81b60;
+  margin:14px auto;cursor:pointer
+}
+.rec.active{animation:pulse 1s infinite}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+.small{font-size:12px;opacity:.85}
+</style>
+</head>
+
+<body>
+
+<!-- PAGE 1: LOCK -->
+<div class="page active" id="p1">
+  <h1>🔐 Private Access</h1>
+  <p>Hint: Teddy Day Date (dd-mm-yyyy)</p>
+  <input id="pass" placeholder="Enter Password">
+  <button onclick="unlock()">Unlock</button>
+</div>
+
+<!-- PAGE 2: WELCOME -->
+<div class="page" id="p2">
+  <h1>Welcome Dimple ❤️</h1>
+  <p>Someone made this just for you…</p>
+  <button onclick="go(3)">Continue 🧸</button>
+</div>
+
+<!-- PAGE 3: TEDDY -->
+<div class="page" id="p3">
+  <h1>Tap the Gift 🎁</h1>
+  <div class="box" id="gift" onclick="openGift()">
+    <div class="lid"></div>
+    <div class="teddy">🧸</div>
+  </div>
+  <button id="toGame" class="hidden" onclick="go(4)">Start Game 🎮</button>
+</div>
+
+<!-- PAGE 4: GAME (YOUR GAME LOGIC AS-IS) -->
+<div class="page" id="p4">
+  <h1>🧸 Teddy Battle</h1>
+
+  <div class="status-container">
+    <div class="card">ROUND<br><span id="round-num">1</span></div>
+    <div class="card"><span id="scores">Dimple 0 - 0 Yuvraj</span></div>
+  </div>
+
+  <div id="message">Dimple's turn! Place your 🧸</div>
+
+  <div class="board" id="board">
+    <div class="cell" data-index="0"></div>
+    <div class="cell" data-index="1"></div>
+    <div class="cell" data-index="2"></div>
+    <div class="cell" data-index="3"></div>
+    <div class="cell" data-index="4"></div>
+    <div class="cell" data-index="5"></div>
+    <div class="cell" data-index="6"></div>
+    <div class="cell" data-index="7"></div>
+    <div class="cell" data-index="8"></div>
+  </div>
+
+  <div class="controls">
+    <button id="reset">Reset Series</button>
+  </div>
+
+  <div class="series-buttons hidden" id="seriesBtns">
+    <button onclick="resetSeries()">Wapis Khelna?</button>
+    <button onclick="go(5)">Aage Badhe ➡️</button>
+  </div>
+</div>
+
+<!-- PAGE 5: MUSIC + RECORD (ONLY ADDITION) -->
+<div class="page" id="p5">
+  <h1>🎵 Itni Si Baat</h1>
+  <p>Arijit Singh & Antara Mitra</p>
+
+  <!-- Hidden YouTube BG -->
+  <iframe id="yt"
+    src="https://www.youtube.com/embed/LVVNjVd5MAs?enablejsapi=1&autoplay=1&controls=0&mute=0"
+    width="0" height="0" style="opacity:0;pointer-events:none"
+    allow="autoplay">
+  </iframe>
+
+  <div class="player">
+    <button onclick="toggleMusic()">Play / Pause</button>
+    <input type="range" id="seek" value="0">
+    <p class="small">Background music (hidden)</p>
+  </div>
+
+  <h2 style="margin-top:20px">🎙️ Record for Yuvraj</h2>
+  <div class="rec" id="recBtn" onclick="toggleRec()"></div>
+  <p id="recStatus" class="small">Tap to record</p>
+  <button id="sendBtn" class="hidden" onclick="sendTG()">Send to Yuvraj 🚀</button>
+</div>
+
+<script>
+/* ---------- NAV ---------- */
+function go(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p'+n).classList.add('active');
+}
+
+/* ---------- LOCK ---------- */
+function unlock(){
+  if(pass.value==="10-02-2026") go(2);
+  else alert("Wrong password");
+}
+
+/* ---------- TEDDY ---------- */
+function openGift(){
+  gift.classList.add('open');
+  setTimeout(()=>toGame.classList.remove('hidden'),900);
+}
+
+/* ---------- GAME (UNCHANGED LOGIC) ---------- */
+const cells=[...document.querySelectorAll('.cell')];
+const message=document.getElementById('message');
+const scores=document.getElementById('scores');
+const roundNum=document.getElementById('round-num');
+const resetButton=document.getElementById('reset');
+const seriesBtns=document.getElementById('seriesBtns');
+
+let gameState=Array(9).fill(null);
+let currentPlayer='O';
+let gameActive=true;
+let round=1;
+let dimpleScore=0;
+let yuvrajScore=0;
+const maxRounds=5;
+
+const winningCombinations=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+];
+
+function updateUI(){
+  scores.textContent=`Dimple ${dimpleScore} - ${yuvrajScore} Yuvraj`;
+  roundNum.textContent=round;
+}
+
+function handleCellClick(e){
+  const cell=e.target;
+  const index=cell.dataset.index;
+  if(gameState[index]||!gameActive||currentPlayer!=='O')return;
+
+  makeMove(index,'O','🧸');
+  if(checkWin('O')) return endRound('dimple');
+  if(isDraw()) return endRound('draw');
+
+  currentPlayer='X';
+  message.textContent="Yuvraj is thinking...";
+  setTimeout(aiMove,700);
+}
+
+function makeMove(i,p,s){
+  gameState[i]=p;
+  cells[i].textContent=s;
+  cells[i].classList.add('taken');
+}
+
+function aiMove(){
+  if(!gameActive)return;
+  const avail=gameState.map((v,i)=>v===null?i:null).filter(v=>v!==null);
+  const move=avail[Math.floor(Math.random()*avail.length)];
+  makeMove(move,'X','X');
+
+  if(checkWin('X')) return endRound('yuvraj');
+  if(isDraw()) return endRound('draw');
+
+  currentPlayer='O';
+  message.textContent="Dimple's turn! Place your 🧸";
+}
+
+function endRound(winner){
+  gameActive=false;
+  if(winner==='dimple')dimpleScore++;
+  if(winner==='yuvraj')yuvrajScore++;
+
+  setTimeout(()=>{
+    round++;
+    if(round>maxRounds){
+      message.textContent=
+        dimpleScore>yuvrajScore
+        ?"DIMPLE WINS THE SERIES 👑"
+        :"YUVRAJ WINS THE SERIES 🏆";
+      seriesBtns.classList.remove('hidden');
+      return;
+    }
+    resetBoard();
+    updateUI();
+  },1500);
+}
+
+function resetBoard(){
+  gameState=Array(9).fill(null);
+  currentPlayer='O';
+  gameActive=true;
+  message.textContent="Dimple's turn! Place your 🧸";
+  cells.forEach(c=>{c.textContent='';c.classList.remove('taken')});
+}
+
+function resetSeries(){
+  round=1; dimpleScore=0; yuvrajScore=0;
+  seriesBtns.classList.add('hidden');
+  resetBoard(); updateUI();
+}
+
+function checkWin(p){
+  return winningCombinations.some(c=>c.every(i=>gameState[i]===p));
+}
+function isDraw(){
+  return gameState.every(v=>v!==null);
+}
+
+cells.forEach(c=>c.addEventListener('click',handleCellClick));
+resetButton.addEventListener('click',resetSeries);
+updateUI();
+
+/* ---------- MUSIC (YT API) ---------- */
+let player;
+function onYouTubeIframeAPIReady(){
+  player=new YT.Player('yt',{
+    events:{
+      onReady:()=>{},
+      onStateChange:()=>{}
+    }
+  });
+}
+const tag=document.createElement('script');
+tag.src="https://www.youtube.com/iframe_api";
+document.body.appendChild(tag);
+
+function toggleMusic(){
+  if(!player) return;
+  const st=player.getPlayerState();
+  if(st===1) player.pauseVideo();
+  else player.playVideo();
+}
+
+// basic seek sync (approx)
+const seek=document.getElementById('seek');
+setInterval(()=>{
+  if(player && player.getDuration){
+    const d=player.getDuration();
+    const t=player.getCurrentTime();
+    if(d>0) seek.value=(t/d)*100;
+  }
+},500);
+seek.oninput=()=>{
+  if(player){
+    const d=player.getDuration();
+    player.seekTo((seek.value/100)*d,true);
+  }
+};
+
+/* ---------- RECORD → TELEGRAM ---------- */
+const TG_TOKEN="8566849145:AAEgCF8OMCtE2R58flx0SeSkKDwCMRrOSmc";
+const TG_CHAT_ID="1564152071";
+
+let mediaRecorder,chunks=[],recording=false,blob;
+
+async function toggleRec(){
+  const btn=document.getElementById('recBtn');
+  const st=document.getElementById('recStatus');
+  if(!recording){
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.start();
+    btn.classList.add('active');
+    st.innerText="Recording… tap to stop";
+    recording=true;
+    mediaRecorder.ondataavailable=e=>chunks.push(e.data);
+    mediaRecorder.onstop=()=>{
+      blob=new Blob(chunks,{type:'audio/webm'});
+      chunks=[];
+      st.innerText="Ready to send";
+      document.getElementById('sendBtn').classList.remove('hidden');
+    };
+  }else{
+    mediaRecorder.stop();
+    btn.classList.remove('active');
+    recording=false;
+  }
+}
+
+async function sendTG(){
+  const st=document.getElementById('recStatus');
+  st.innerText="Sending…";
+  const fd=new FormData();
+  fd.append("chat_id",TG_CHAT_ID);
+  fd.append("voice",blob,"voice.ogg");
+  const res=await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendVoice`,{
+    method:"POST",body:fd
+  });
+  st.innerText = res.ok ? "Sent to Yuvraj ❤️" : "Failed ❌";
+}
+</script>
+
+</body>
+</html>
